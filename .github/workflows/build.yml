@@ -204,6 +204,8 @@ jobs:
             done
           done
           podman image prune -f >/dev/null || true
+          # The runner's own job logs pile up without end; a week is enough.
+          find "${HOME}/actions-runner/_diag" -type f -mtime +7 -delete 2>/dev/null || true
           echo "build server image store: ${before} before the clean-up, $(du -sh ~/.local/share/containers 2>/dev/null | cut -f1) after" >> "$GITHUB_STEP_SUMMARY"
 
   # A branch build (base-update) is VM-tested here; main builds start the VM
