@@ -31,6 +31,7 @@ jobs:
       half2: ${{ steps.parts.outputs.half2 }}
       skip: ${{ steps.parts.outputs.skip }}
       tag: ${{ steps.parts.outputs.tag }}
+      digest: ${{ steps.parts.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +47,9 @@ jobs:
           TAG: ${{ inputs.tag || format('build-{0}', github.event.workflow_run.head_sha) }}
         run: |
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          # The image itself: a later build of the same commit moves the tag.
+          digest=$(skopeo inspect --no-tags --retry-times 5 --format '{{ .Digest }}' "docker://ghcr.io/tenarkhq/arkadeos:${TAG}")
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
           groups=all
           if [ "${EVENT}" = schedule ]; then
             # A nightly run without a new build (build.yml): nothing to test
@@ -95,8 +99,8 @@ jobs:
           echo "half2=$(half 'mode apps update')" >> "$GITHUB_OUTPUT"
 
   vm-test:
-    # The parts in the name: promote.yml takes a build to stable only after a
-    # run of every part (" · all").
+    # The parts in the name: the scope job looks for runs of every part
+    # (" · all").
     name: arkadeos${{ matrix.suite == 'choices' && ' choices' || format(' {0}/2', matrix.half) }} · ${{ needs.scope.outputs.groups }}
     needs: scope
     if: needs.scope.outputs.skip != 'true'
@@ -375,9 +379,22 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAG: ${{ needs.scope.outputs.tag }}
+          digest: ${{ needs.scope.outputs.digest }}
+          GROUPS_RUN: ${{ needs.scope.outputs.groups }}
         run: |
           echo "$GITHUB_TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
-          digest=$(skopeo inspect --no-tags --format '{{ .Digest }}' "docker://ghcr.io/tenarkhq/arkadeos:${TAG}")
+          now=$(skopeo inspect --no-tags --retry-times 5 --format '{{ .Digest }}' "docker://ghcr.io/tenarkhq/arkadeos:${TAG}")
+          if [ "${now}" != "${digest}" ]; then
+            echo "${TAG} is a newer build than the tested one: nothing moves." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # This very image passed every part: only such a one may become
+          # stable (promote.yml).
+          if [ "${GROUPS_RUN}" = all ]; then
+            version=$(skopeo inspect --no-tags --format '{{ index .Labels "org.opencontainers.image.version" }}' "docker://ghcr.io/tenarkhq/arkadeos@${digest}")
+            skopeo copy --retry-times 5 --retry-delay 10s --preserve-digests \
+              "docker://ghcr.io/tenarkhq/arkadeos@${digest}" "docker://ghcr.io/tenarkhq/arkadeos:tested-${version}"
+          fi
           # The former NVIDIA image's name gets the same build (T080).
           for name in arkadeos arkadeos-nvidia; do
             skopeo copy --retry-times 5 --retry-delay 10s --preserve-digests \

@@ -15,7 +15,6 @@ on:
 permissions:
   contents: read
   packages: write
-  actions: read
 
 jobs:
   pick:
@@ -26,7 +25,6 @@ jobs:
       - name: Pick
         id: pick
         env:
-          GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
           if [ -n "${TAG}" ]; then echo "tag=${TAG}" >> "$GITHUB_OUTPUT"; exit 0; fi
@@ -39,16 +37,13 @@ jobs:
             created=$(date -u -d "$(jq -r .Created <<< "${info}")" +%s)
             [ "${created}" -le "${limit}" ] || continue
             [ "$(jq -r .Digest <<< "${info}")" != "${stable}" ] || break
-            rev=$(jq -r '.Labels["org.opencontainers.image.revision"]' <<< "${info}")
-            # A run of every VM test part (" · all" in its job names; a push
-            # runs only the parts its changes reach).
-            passed=0
-            for id in $(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/vm-test.yml/runs?head_sha=${rev}&status=success" --jq '.workflow_runs[].id'); do
-              gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs" --jq '.jobs[].name' | grep -q ' · all$' && { passed=1; break; }
-            done
-            if [ "${passed}" -gt 0 ]; then
+            # The VM test marks the image that passed every part (vm-test.yml).
+            # Not by commit: a nightly build of the same commit is another
+            # image, with a newer base or Proton.
+            tested=$(skopeo inspect --no-tags --format '{{ .Digest }}' "${src}:tested-${tag#testing-}" 2>/dev/null || true)
+            if [ "${tested}" = "$(jq -r .Digest <<< "${info}")" ]; then
               echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-              echo "${tag} (${rev::7}): VM test passed, 3+ days on testing → stable" >> "$GITHUB_STEP_SUMMARY"
+              echo "${tag}: VM test passed, 3+ days on testing → stable" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
           done
