@@ -58,7 +58,12 @@ remove=(
     oxygen-cursor-themes
     oxygen-icon-theme
     oxygen-sounds
+    # Lutris comes from the Portal (Flathub), where it can be chosen and
+    # removed; this second one was always in the menu
+    lutris
 )
+# Bazzite's Waydroid restart entry belongs to no package.
+rm -f /usr/share/applications/waydroid-container-restart.desktop /usr/libexec/waydroid-container-restart
 # Its start at the first login comes with every new user's files.
 rm -f /etc/skel/.config/autostart/bazzite-portal.desktop
 # Bazzite's news as notifications at every login (Steam Deck images, Bazzite

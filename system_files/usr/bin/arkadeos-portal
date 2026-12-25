@@ -140,6 +140,7 @@ def page_head(title, text, extra=None):
     """A page's title and its line under it, with an extra widget at the right."""
     head = QHBoxLayout()
     head.setContentsMargins(22, 18, 22, 10)
+    head.setSpacing(24)
     words = QVBoxLayout()
     words.setSpacing(2)
     big = QLabel(title)
@@ -894,6 +895,28 @@ class SystemTab(QWidget):
         u.addWidget(self.version)
         self.progress = UpdateProgress()
         u.addWidget(self.progress)
+        # What the waiting version brings (Roland, 2026-12-25, approved on
+        # https://claude.ai/artifact/Xm6rhXApuYwXM5SP3V9b2y): shown only while
+        # one waits for the restart.
+        self.news = QFrame()
+        self.news.setObjectName("autoBox")
+        n = QVBoxLayout(self.news)
+        n.setContentsMargins(12, 10, 12, 10)
+        n.setSpacing(5)
+        name = QLabel(tr("What changes with the restart", "Mi változik az újraindítással"))
+        name.setObjectName("cardName")
+        n.addWidget(name)
+        self.news_list = QLabel()
+        self.news_list.setTextFormat(Qt.RichText)
+        n.addWidget(self.news_list)
+        self.news_rest = QLabel()
+        self.news_rest.setObjectName("muted")
+        n.addWidget(self.news_rest)
+        self.news.hide()
+        self.news_for = ""  # the waiting version it was asked for
+        self.news_reader = QProcess(self)
+        self.news_reader.finished.connect(self.show_news)
+        u.addWidget(self.news)
         # The automatic update (Roland, 2026-11-21, design A of
         # https://claude.ai/artifact/RMdwapq5tdx7D3sgNspzQG): on, a new system
         # version is downloaded and installed by itself and a notice asks for
@@ -1094,9 +1117,38 @@ class SystemTab(QWidget):
         self.restart.setVisible(bool(s["staged"]) and not running)
         self.staged = s["staged"]
         self.update_headline(running)
+        self.look_for_news()
         if self.running and not running:
             self.refresh()
         self.running = running
+
+    def look_for_news(self):
+        """Asks once for each waiting version what it brings, in the background."""
+        if self.staged == self.news_for or self.news_reader.state() != QProcess.NotRunning:
+            return
+        self.news_for = self.staged
+        self.news.hide()
+        if self.staged:
+            self.news_reader.start("/usr/libexec/arkadeos/changes", [])
+
+    def show_news(self, *_):
+        try:
+            found = json.loads(bytes(self.news_reader.readAllStandardOutput()).decode())
+            main, rest = found["main"], found["rest"]
+        except (ValueError, KeyError):
+            main, rest = [], 0
+        if not self.staged or not (main or rest):
+            return
+        muted = QApplication.palette().color(QPalette.PlaceholderText).name()
+        self.news_list.setText("<table>" + "".join(
+            f"<tr><td style='color:{muted}; padding-right:18px; padding-bottom:4px'>"
+            f"{html.escape({'NVIDIA': tr('NVIDIA driver', 'NVIDIA-driver')}.get(what, what))}</td>"
+            f"<td>{html.escape(old)} → <b>{html.escape(new)}</b></td></tr>" for what, old, new in main) + "</table>")
+        self.news_list.setVisible(bool(main))
+        packages = tr(f"{rest} package{'s' if rest != 1 else ''}", f"{rest} csomag")
+        self.news_rest.setText(tr(f"and {packages} more", f"és még {packages}") if main else packages)
+        self.news_rest.setVisible(bool(rest))
+        self.news.show()
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -1338,6 +1390,30 @@ class GamesTab(QWidget):
         hint.setObjectName("muted")
         hint.setWordWrap(True)
         layout.addWidget(hint)
+        # Fortnite's anti-cheat on Linux (Roland, 2026-12-25): Bazzite's own
+        # check, in a terminal; without an option it only looks.
+        eac = card()
+        e = QHBoxLayout(eac)
+        e.setContentsMargins(16, 12, 16, 12)
+        e.setSpacing(14)
+        words = QVBoxLayout()
+        words.setSpacing(2)
+        name = QLabel(tr("Fortnite check", "Fortnite-ellenőrzés"))
+        name.setObjectName("cardName")
+        words.addWidget(name)
+        about = QLabel(tr(
+            "Looks whether the machine meets Easy Anti-Cheat's conditions (Secure Boot, TPM 2.0, kernel "
+            "settings). It changes nothing.",
+            "Megnézi, megfelel-e a gép az Easy Anti-Cheat feltételeinek (Secure Boot, TPM 2.0, "
+            "kernelbeállítások). Semmit nem módosít."))
+        about.setObjectName("cardNote")
+        about.setWordWrap(True)
+        words.addWidget(about)
+        e.addLayout(words, 1)
+        self.eac = QPushButton(QIcon.fromTheme("security-high-symbolic"), tr("Check", "Ellenőrzés"))
+        self.eac.clicked.connect(lambda: subprocess.Popen(["konsole", "--hold", "-e", "ujust", "check-anticheat"]))
+        e.addWidget(self.eac)
+        layout.addWidget(eac)
         self.status = QLabel()
         layout.addWidget(self.status)
         self.adding(False)

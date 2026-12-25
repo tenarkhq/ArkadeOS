@@ -1120,9 +1120,18 @@ check "VLC opens videos" "test \"\$(${session} xdg-mime query default video/mp4)
 check "LACT running" 'rpm -q lact && systemctl is-active -q lactd.service'
 # T038: auto-tiling off by default, on with the switch.
 check "auto-tiling off by default" "test \"\$(${session} arkadeos-tiling status)\" = off"
-ssh_vm "${session} arkadeos-tiling on; sleep 3; for i in 1 2; do nohup ${session} konsole >/dev/null 2>&1 & sleep 3; done; sleep 5" || true
+# One window is open before the switch, one opens after it: both get a place.
+ssh_vm "nohup ${session} konsole >/dev/null 2>&1 & sleep 5; ${session} arkadeos-tiling on; sleep 3;
+    nohup ${session} konsole >/dev/null 2>&1 & sleep 8" || true
 shot tiling-on
 check "auto-tiling on" "${session} busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s polonium | grep -q true"
+ssh_vm "echo $(base64 -w0 "${here}/kwin-tiles.js") | base64 -d > /tmp/kwin-tiles.js &&
+    echo $(base64 -w0 "${here}/kwin-probe-log.py") | base64 -d > /tmp/kwin-tiles-log.py && chmod 644 /tmp/kwin-tiles.js /tmp/kwin-tiles-log.py
+    nohup ${session} python3 /tmp/kwin-tiles-log.py /tmp/kwin-tiles.log > /tmp/kwin-tiles-log.out 2>&1 & sleep 3
+    id=\$(${session} busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss /tmp/kwin-tiles.js kwin-tiles | cut -d' ' -f2)
+    ${session} busctl --user call org.kde.KWin /Scripting/Script\${id} org.kde.kwin.Script run; sleep 3
+    cat /tmp/kwin-tiles.log /tmp/kwin-tiles-log.out; pkill -u arkade -f kwin-tiles-log.py" > "${out}/tiling.txt" 2>&1 || true
+check "auto-tiling: the window open before the switch and the new one have a tile" "grep -q 'konsole=2 tiled=2' /tmp/kwin-tiles.log"
 ssh_vm "${session} arkadeos-tiling off; pkill -u arkade -x konsole" || true
 # T039: a website as an app on the dock.
 ssh_vm "${session} arkadeos-webapp add 'ArkadeOS GitHub' https://github.com/tenarkhq/ArkadeOS" || true
@@ -1309,6 +1318,16 @@ check "no X11 screen-sharing bridge at login" '{ ! test -e /etc/xdg/autostart/or
 # at every boot.
 check "image name: bootc not asked on the one image" '! bash -x /usr/libexec/arkadeos/image-name 2>&1 | grep -q "bootc status"'
 
+# KDE Connect runs only once it is switched on (Plasma's device list started
+# it over D-Bus until 2026-12-25); Bazzite's Windows drive notice never.
+check "KDE Connect off by default" "test \"\$(${session} arkadeos-kdeconnect status)\" = off && ! pgrep -x kdeconnectd"
+check "KDE Connect runs when switched on" "${session} arkadeos-kdeconnect on && sleep 3 && pgrep -u arkade -x kdeconnectd &&
+    test -f /home/arkade/.local/share/applications/org.kde.kdeconnect.app.desktop && firewall-cmd --zone=ArkadeOS --query-service=kdeconnect"
+check "KDE Connect stops when switched off" "${session} arkadeos-kdeconnect off; sleep 2; ! pgrep -x kdeconnectd &&
+    test \"\$(${session} arkadeos-kdeconnect status)\" = off"
+check "no Bazzite notice about Windows drives" '! pgrep -f ntfs-exfat-monitor-scrip[t]'
+check "Lutris only from the Portal, no Waydroid entry" '! rpm -q lutris && ! test -e /usr/share/applications/waydroid-container-restart.desktop'
+
 # No Game Mode (Roland, 2026-11-03): no full-screen Steam session to start.
 check "no Game Mode session" '! test -e /usr/share/wayland-sessions/gamescope-session-steam.desktop && ! test -e /usr/share/applications/org.arkadeos.GameMode.desktop'
 
@@ -1425,6 +1444,10 @@ if [[ -n "${UPDATE_PUSH:-}" ]]; then
     check "update installed message asks for the restart" "rm -f /home/arkade/.local/state/arkadeos/update-notified &&
         : > /tmp/auto/log && ${session} LANG=C PATH=/tmp/auto:/usr/bin arkadeos-update notify;
         grep -q 'Update installed, restart needed' /tmp/auto/log && rm /home/arkade/.local/state/arkadeos/update-notified"
+    # The waiting version's package list is readable for the user before the
+    # restart: here the same packages, so nothing to tell.
+    check "changes of the waiting version answer the user (Portal)" "d=\$(rpm-ostree status --json | jq -r '.deployments[] | select(.staged) | \"/ostree/deploy/\(.osname)/deploy/\(.checksum).\(.serial // 0)\"') &&
+        runuser -u arkade -- rpm --dbpath \$d/usr/share/rpm -q kernel && ${session} /usr/libexec/arkadeos/changes | jq -e '.main == [] and .rest == 0'"
     # T048: a notification says so, once.
     ssh_vm "timeout 15 ${session} arkadeos-update notify" || true
     shot update-ready

@@ -19,6 +19,8 @@ desktop-file-validate /usr/share/applications/org.arkadeos.BattleNet.desktop \
 # T037: ArkadeOS Portal. Every catalog item has a known kind, and every app of
 # the first-boot list is in the Portal too, so it can be removed there.
 python3 -m py_compile /usr/bin/arkadeos-portal && rm -rf /usr/bin/__pycache__
+# The Portal's Fortnite check is Bazzite's: the build stops if it goes.
+ujust --show check-anticheat >/dev/null
 # T072: the desktop apps' installer and the makers' signing keys it checks with.
 python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' /usr/libexec/arkadeos/ai-desktop
 for key in claude-desktop chatgpt; do GNUPGHOME=$(mktemp -d) gpg --show-keys "/usr/share/arkadeos/keys/${key}.gpg" >/dev/null; done

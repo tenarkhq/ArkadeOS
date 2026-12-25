@@ -3,7 +3,7 @@
 **Fast, gaming-first Linux built on Fedora Atomic.**
 A clean KDE Plasma desktop, one image for NVIDIA, AMD and Intel graphics, Steam and Proton, Battle.net, smart power profiles, and atomic updates you can roll back.
 
-> **Status: early development (November 2026).** Not ready for daily use yet. "Implemented" means the feature is in the image; "under development" means it is still being built. See [Project status](#project-status).
+> **Status: early development (December 2026).** Not ready for daily use yet. "Implemented" means the feature is in the image; "under development" means it is still being built. See [Project status](#project-status).
 
 ![ArkadeOS desktop, dark look](art/screenshots/desktop-dark.png)
 
@@ -109,18 +109,18 @@ All of this is the Performance mode, the default. In the Portal's Balanced mode 
 
 ## Project status
 
-*Updated 14 November 2026.*
+*Updated 25 December 2026.*
 
-**Built on Fedora 45 since 12 November 2026:** Bazzite's Fedora 45 base with kernel 7.3, KDE Plasma 6.8, Mesa 26.2 and NVIDIA driver 620. The stable channel gets it three days later. An update that changes only ArkadeOS's own files downloads about 7 MB of the 6 GB image.
+**Built on Fedora 45 since 12 November 2026:** Bazzite's Fedora 45 base, today with kernel 7.3.9, KDE Plasma 6.8.4, Mesa 26.3 and NVIDIA driver 620.85. The stable channel gets it three days later. An update that changes only ArkadeOS's own files downloads about 7 MB of the 6 GB image.
 
-**Every build is tested automatically.** Each change to `main` builds the image and boots it in a virtual machine that logs in, opens the apps, switches the looks and profiles, starts a Windows program under Proton, updates and rolls back. A separate test installs ArkadeOS from the ISO onto an encrypted disk and boots the installed system. Latest results (14 November 2026):
+**Every build is tested automatically.** Each change to `main` builds the image and boots it in a virtual machine that logs in, opens the apps, switches the looks and profiles, starts a Windows program under Proton, updates and rolls back. A separate test installs ArkadeOS from the ISO onto an encrypted disk and boots the installed system. Latest results (23 December 2026):
 
 | Test | Checks | Result |
 |---|---|---|
-| `arkadeos` image in a VM | 226 | ✅ all pass |
-| Optional apps from the Portal | 18 | ✅ all pass |
-| Update from the previous build | 12 | ✅ all pass |
-| Install from the ISO (encryption, TPM unlock, Intel RST, download progress) | 42 | ✅ all pass (9 November) |
+| `arkadeos` image in a VM | 256 | ✅ all pass |
+| Optional apps from the Portal | 17 | ✅ all pass |
+| Update from the previous build | 14 | ✅ all pass |
+| Install from the ISO (encryption, TPM unlock, Intel RST, download progress) | 42 | ✅ all pass (14 December) |
 
 **First tests on real hardware** (1 November 2026, ASUS gaming laptop with an NVIDIA RTX 5070 Laptop GPU):
 
@@ -151,7 +151,7 @@ Measured the same way on both systems: the same World of Warcraft folder copied 
 
 ## Known limitations
 
-- **Games with kernel-level anti-cheat do not run on Linux**: Valorant, League of Legends, Fortnite, most recent Call of Duty titles. No Linux distribution can fix this.
+- **Games with kernel-level anti-cheat mostly do not run on Linux**: Valorant, League of Legends, most recent Call of Duty titles. No Linux distribution can fix this. Fortnite is the exception in the making: Easy Anti-Cheat's Linux v2 beta asks for Secure Boot, a TPM 2.0 and a locked-down kernel; `ujust check-anticheat` tells what a machine lacks. It has not been tried on ArkadeOS.
 - **Secure Boot with NVIDIA:** you confirm the ArkadeOS signing key once during install. The installer walks you through it.
 - **DX12 on NVIDIA** is still slower under Proton than on Windows. Where a game offers DX11, ArkadeOS uses whichever mode is faster.
 - **No PC sound on HomePod or Apple TV over AirPlay.** Since Apple's 27 releases these devices refuse AirPlay 1 senders, and Linux (PipeWire) has no AirPlay 2 audio sender yet; speakers that accept only AirPlay 2 do not show up at all. Mirroring an iPhone or Mac screen to ArkadeOS works.

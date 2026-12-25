@@ -1,0 +1,37 @@
+#!/usr/bin/bash
+# KDE Connect (phone and computer together), off by default (T050):
+#   arkadeos-kdeconnect on | off | status
+# On puts its D-Bus service, login start and menu entries, which the image
+# keeps in /usr/share/arkadeos/kdeconnect, into the user's own folders. The
+# paired phones (~/.config/kdeconnect) stay when it is switched off.
+set -euo pipefail
+
+from=/usr/share/arkadeos/kdeconnect
+data=${XDG_DATA_HOME:-${HOME}/.local/share}
+service=${data}/dbus-1/services/org.kde.kdeconnect.service
+autostart=${XDG_CONFIG_HOME:-${HOME}/.config}/autostart/org.kde.kdeconnect.daemon.desktop
+entries=(org.kde.kdeconnect.app.desktop org.kde.kdeconnect.sms.desktop org.kde.kdeconnect.nonplasma.desktop)
+# D-Bus reads the services again.
+reload() { busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null || true; }
+
+case "${1:-status}" in
+    on)
+        mkdir -p "$(dirname "${service}")" "$(dirname "${autostart}")" "${data}/applications"
+        cp "${from}/org.kde.kdeconnect.service" "${service}"
+        cp "${from}/org.kde.kdeconnect.daemon.desktop" "${autostart}"
+        for f in "${entries[@]}"; do cp "${from}/${f}" "${data}/applications/"; done
+        reload
+        # Started here for this session: D-Bus may look into a services folder
+        # made just now only from the next login on.
+        pgrep -u "$(id -u)" -x kdeconnectd >/dev/null || systemd-run --user --collect --quiet kdeconnectd
+        ;;
+    off)
+        rm -f "${service}" "${autostart}" "${entries[@]/#/${data}/applications/}"
+        reload
+        pkill -u "$(id -u)" -x kdeconnectd || true
+        ;;
+    status)
+        [[ -f "${service}" ]] && echo on || echo off
+        ;;
+    *) echo "usage: arkadeos-kdeconnect on|off|status" >&2; exit 2 ;;
+esac

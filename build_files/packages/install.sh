@@ -55,6 +55,27 @@ echo "${polonium_sha256}  ${tmp}/polonium.kwinscript" | sha256sum -c -
 mkdir -p /usr/share/kwin/scripts/polonium
 unzip -q "${tmp}/polonium.kwinscript" -d "${tmp}"
 cp -r "${tmp}/pkg/." /usr/share/kwin/scripts/polonium/
+# ArkadeOS: tiling switched on in the Portal also takes the windows that are
+# open already; Polonium itself only takes the ones opened later (its issue
+# 234). And no error at every new window after it was switched off: KWin has
+# taken its timer away by then.
+python3 - /usr/share/kwin/scripts/polonium/contents/code/main.mjs <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+for old, new, times in (
+    ("  const ctrl = initializeController(api, qmlObjects);\n",
+     "  const ctrl = initializeController(api, qmlObjects);\n"
+     "  for (const window of api.workspace.windows) {\n"
+     "    if (window.normalWindow) controller().workspaceHandler.windowAdded(window);\n"
+     "  }\n", 1),
+    ("    this.eventTimer.start();\n",
+     "    if (typeof this.eventTimer.start === \"function\") this.eventTimer.start();\n", 2),
+):
+    assert text.count(old) == times, "Polonium changed: check the ArkadeOS patch"
+    text = text.replace(old, new)
+open(path, "w").write(text)
+PY
 rm -rf "${tmp}"
 
 # T040: AirPlay receive (UxPlay, Shairport Sync).

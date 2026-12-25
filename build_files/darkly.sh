@@ -17,7 +17,7 @@ set -euo pipefail
 source "$(dirname "$0")/stage.sh"
 
 out=$1
-tag=v0.5.44 commit=473e799bae82a90d1752372acd3890c5adaed507
+tag=v0.5.49 commit=3393474aa8b69d5e82b883d309f8fcb854c06dea
 dnf -y -q install git cmake extra-cmake-modules gcc-c++ qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel \
     qt6-qtsvg-devel kf6-kconfig-devel kf6-kconfigwidgets-devel kf6-kcoreaddons-devel kf6-kguiaddons-devel kf6-ki18n-devel \
     kf6-kiconthemes-devel kf6-kwindowsystem-devel kf6-kcmutils-devel kf6-frameworkintegration-devel kf6-kirigami-devel \

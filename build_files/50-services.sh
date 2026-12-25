@@ -14,11 +14,20 @@ systemctl enable cups.socket
 # T080: machines on the old arkadeos-nvidia name follow arkadeos.
 systemctl enable arkadeos-image-name.service
 
-# KDE Connect: off until it is switched on in the ArkadeOS Portal.
-kdeconnect=/etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop
-if [[ -f "${kdeconnect}" ]]; then
-    sed -i -e '/^Hidden=/d' -e '/^\[Desktop Entry\]/a Hidden=true' "${kdeconnect}"
-fi
+# KDE Connect: off until it is switched on in the ArkadeOS Portal
+# (arkadeos-kdeconnect). Hidden from the login alone it still ran: Plasma's
+# device list asked for it over D-Bus, and that started it (found 2026-12-25).
+# Its D-Bus service and menu entries wait in ArkadeOS's folder for the switch.
+kdeconnect=/usr/share/arkadeos/kdeconnect
+mkdir -p "${kdeconnect}"
+mv /usr/share/dbus-1/services/org.kde.kdeconnect.service "${kdeconnect}/"
+cp /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop "${kdeconnect}/"
+sed -i -e '/^Hidden=/d' -e '/^\[Desktop Entry\]/a Hidden=true' /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop
+mv /usr/share/applications/org.kde.kdeconnect.{app,sms,nonplasma}.desktop "${kdeconnect}/"
+
+# Bazzite's notice about Windows drives, in Bazzite's name at every mount.
+systemctl --global disable ntfs-nag.service
+if systemctl --global is-enabled -q ntfs-nag.service; then exit 1; fi
 
 # Xwayland Video Bridge no longer starts at every login: Discord and the
 # browsers share the screen through Wayland's own way, and KDE has stopped

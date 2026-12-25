@@ -127,6 +127,11 @@ ssh_vm 'ls -la --time-style=full-iso /home/arkade/.cache/union /home/arkade/.loc
 check "menu bar in Dolphin after the update" '! grep -qx MenuBar=Disabled /home/arkade/.config/dolphinrc &&
     grep -q ^Version= /home/arkade/.config/dolphinrc'
 check "previous build kept to go back to" 'test "$(bootc status --json | jq -r .status.rollback.image.imageDigest)" = '"'${before}'"
+# What changed between the two builds, from their package lists, as the
+# Portal shows it before the restart; asked as the user.
+ssh_vm 'd=$(rpm-ostree status --json | jq -r "[.deployments[] | select(.booted | not)][0] | \"/ostree/deploy/\(.osname)/deploy/\(.checksum).\(.serial // 0)\"");
+    runuser -u arkade -- /usr/libexec/arkadeos/changes "$d" /' > "${out}/changes.json" 2>&1 || true
+check "changes between two builds readable" "echo '$(tr -d "'" < "${out}/changes.json" | tr '\n' ' ')' | jq -e '(.main | type == \"array\") and (.rest | type == \"number\")'"
 if ! cmp -s "${out}/apps-before.txt" "${out}/apps-after.txt"; then
     comm -23 "${out}/apps-before.txt" "${out}/apps-after.txt" | grep -q . &&
         { echo "FAILED apps kept: $(comm -23 "${out}/apps-before.txt" "${out}/apps-after.txt" | tr '\n' ' ')" >> "${out}/update-path.txt"; failed=1; }

@@ -173,6 +173,25 @@ assert re.search(r"(Newest available|Legfrissebb elérhető):\s+\d+\.\d{8}", lin
 assert page.auto.isChecked(), "the automatic update is off by default"
 assert re.search(r"(6 hours|6 óránként)", page.auto_when.text()), page.auto_when.text()
 assert re.search(r"(last at|utoljára ma) \d\d:\d\d", page.auto_when.text()), page.auto_when.text()
+# What a waiting version brings: hidden while none waits, else the known
+# parts and the number of the others.
+assert page.news.isHidden(), "changes shown with no version waiting"
+
+
+class Answer:
+    def __init__(self, text):
+        self.text = text
+
+    def readAllStandardOutput(self):
+        return self.text.encode()
+
+
+reader, page.staged = page.news_reader, "45.20270104"
+page.news_reader = Answer('{"main": [["Kernel", "7.3.9", "7.3.11"], ["NVIDIA", "620.85.02", "620.91.01"]], "rest": 84}')
+page.show_news()
+assert "7.3.9 → <b>7.3.11</b>" in page.news_list.text() and "84" in page.news_rest.text(), page.news_list.text()
+assert not page.news.isHidden()
 app.processEvents()
 page.grab().save(f"{out}/portal-system.png")
+page.news_reader, page.staged = reader, ""
 print("portal update ok")

@@ -18,10 +18,11 @@ lutris	stores	flatpak	net.lutris.Lutris	Lutris	Lutris
 gpurecorder	stream	flatpak	com.dec05eba.gpu_screen_recorder	GPU Screen Recorder (instant replay on a hotkey, like ShadowPlay)	GPU Screen Recorder (visszajátszás gyorsgombbal, mint a ShadowPlay)
 lsfg-vk	gaming	script	lsfg-vk	Frame generation (lsfg-vk, needs Lossless Scaling on Steam)	Képkocka-generálás (lsfg-vk, a Steames Lossless Scaling kell hozzá)
 airplay	stream	switch	arkadeos-airplay	AirPlay receiver	AirPlay vevő
-decky	gaming	ujust	setup-decky install	Decky Loader (Steam game mode plugins)	Decky Loader (Steam játékmód bővítmények)
+decky	gaming	ujust	setup-decky install	Decky Loader (plugins for Steam Big Picture)	Decky Loader (bővítmények a Steam Big Picture-höz)
 mangojuice	gaming	flatpak	io.github.radiolamp.mangojuice	MangoJuice (FPS counter settings)	MangoJuice (FPS-kijelző beállítása)
 protontricks	gaming	flatpak	com.github.Matoking.protontricks	Protontricks (fixes for Windows games)	Protontricks (Windows-játékok javítása)
 tiling	desktop	switch	arkadeos-tiling	Tiling windows	Csempés ablakok
+kdeconnect	desktop	switch	arkadeos-kdeconnect	KDE Connect (phone and computer together)	KDE Connect (telefon és gép összekötése)
 claude-code	ai	script	claude-code	Claude CLI (Claude Code)	Claude CLI (Claude Code)
 claude-desktop	ai	desktop	claude	Claude Desktop	Claude Desktop
 codex	ai	script	codex	Codex CLI	Codex CLI

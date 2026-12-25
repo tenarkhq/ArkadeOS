@@ -43,7 +43,7 @@ while read -r f; do
         # from the previous build its own (update-path.sh).
         tests/vm/choices.sh) add choices ;;
         tests/vm/update-path.sh) add update-path ;;
-        tests/vm/portal-games.py | tests/vm/portal-update.py | tests/vm/apps.txt) add apps ;;
+        tests/vm/portal-games.py | tests/vm/portal-update.py | tests/vm/apps.txt | tests/vm/kwin-tiles.js) add apps ;;
         tests/vm/proton-test.bat | tests/vm/wine-own-test.bat | tests/vm/kwin-probe*) add games ;;
         tests/vm/tuned-values.py) add mode ;;
         # The look: theme, icons, wallpapers, taskbar, app style.
@@ -90,7 +90,7 @@ while read -r f; do
         build_files/68-updates.sh | system_files/usr/bin/arkadeos-update | \
         system_files/usr/libexec/arkadeos/migrate | system_files/usr/libexec/arkadeos/reset-* | \
         system_files/usr/libexec/arkadeos/home-snapshots | system_files/usr/libexec/arkadeos/windows-entry | \
-        system_files/usr/libexec/arkadeos/home-cache | system_files/usr/lib/systemd/system/arkadeos-home-cache.service | \
+        system_files/usr/libexec/arkadeos/changes | system_files/usr/libexec/arkadeos/home-cache | system_files/usr/lib/systemd/system/arkadeos-home-cache.service | \
         system_files/usr/lib/systemd/system/snapper-*.d/* | system_files/usr/lib/systemd/system/fstrim.service.d/* | \
         system_files/usr/lib/systemd/system/fwupd-refresh.*.d/* | system_files/usr/lib/systemd/system/uupd.service.d/*) add update update-path apps ;;
         *) all=1 ;;

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <zone>
   <short>ArkadeOS</short>
-  <description>Incoming connections are refused, except for local name lookup, Steam streaming and game transfer and AirPlay on the home network, and SSH (whose server is off unless switched on). Outgoing connections are allowed.</description>
+  <description>Incoming connections are refused, except for local name lookup, Steam streaming and game transfer, AirPlay and KDE Connect on the home network, and SSH (whose server is off unless switched on). Outgoing connections are allowed.</description>
   <service name="dhcpv6-client"/>
   <service name="mdns"/>
   <service name="samba-client"/>
@@ -9,5 +9,6 @@
   <service name="steam-streaming"/>
   <service name="steam-lan-transfer"/>
   <service name="arkadeos-airplay"/>
+  <service name="kdeconnect"/>
   <forward/>
 </zone>

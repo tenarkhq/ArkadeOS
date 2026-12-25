@@ -1,0 +1,74 @@
+#!/usr/bin/python3
+"""What the system version that waits for the restart brings (Roland,
+2026-12-25): the parts a person knows, old and new version, then how many
+other packages change. Read from the package lists of the two versions, both
+already on the disk; needs no network and no root.
+    changes             the running version against the waiting one
+    changes OLD NEW     two system folders
+Prints JSON: {"main": [[name, old, new], ...], "rest": number}, empty when no
+version waits."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+MAIN = [("Kernel", "kernel"), ("NVIDIA", "nvidia-driver"), ("Plasma", "plasma-desktop")]
+
+
+def waiting():
+    """The folder of the deployment that starts at the next restart, or None."""
+    try:
+        status = json.loads(subprocess.run(["rpm-ostree", "status", "--json"], capture_output=True, text=True).stdout)
+    except (OSError, ValueError):
+        return None
+    for d in status.get("deployments", []):
+        if d.get("staged"):
+            return Path("/ostree/deploy") / d["osname"] / "deploy" / f"{d['checksum']}.{d.get('serial', 0)}"
+    return None
+
+
+def packages(root):
+    """{name.arch: {(version, release), ...}} of the system in this folder."""
+    out = subprocess.run(["rpm", "--dbpath", str(root / "usr/share/rpm"), "-qa", "--qf",
+                          "%{NAME}.%{ARCH}\\t%{VERSION}\\t%{RELEASE}\\n"], capture_output=True, text=True, check=True).stdout
+    found = {}
+    for line in out.splitlines():
+        name, version, release = line.split("\t")
+        found.setdefault(name, set()).add((version, release))
+    return found
+
+
+def proton(root):
+    """11-19 of GE-Proton11-19-x86_64, or an empty text."""
+    for d in sorted((root / "usr/share/steam/compatibilitytools.d").glob("GE-Proton*")):
+        return re.sub(r"^GE-Proton|-x86_64$", "", d.name)
+    return ""
+
+
+def compare(old, new):
+    before, after = packages(old), packages(new)
+    if not before or not after:
+        return {"main": [], "rest": 0}
+    changed = {n for n in before.keys() | after.keys() if before.get(n) != after.get(n)}
+    main = []
+    for title, name in MAIN:
+        key = f"{name}.x86_64"
+        if key in changed and key in before and key in after:
+            a, b = max(before[key]), max(after[key])
+            # The same version packaged again: its release tells them apart.
+            short = a[0] != b[0]
+            main.append([title, a[0] if short else "-".join(a), b[0] if short else "-".join(b)])
+            changed.discard(key)
+    a, b = proton(old), proton(new)
+    if a and b and a != b:
+        main.append(["Proton GE", a, b])
+    # A package in two architectures counts once.
+    return {"main": main, "rest": len({n.rsplit(".", 1)[0] for n in changed})}
+
+
+if len(sys.argv) == 3:
+    print(json.dumps(compare(Path(sys.argv[1]), Path(sys.argv[2]))))
+else:
+    root = waiting()
+    print(json.dumps(compare(Path("/"), root) if root else {"main": [], "rest": 0}))
