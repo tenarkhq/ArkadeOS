@@ -178,7 +178,13 @@ shot ai-desktop-apps
 # notification's Update button updates and restarts it.
 check "new app versions looked for at login and hourly" "systemctl --user -M arkade@ is-enabled arkadeos-ai-update.timer"
 ver=$(ssh_vm "readlink ${opt}/chatgpt/current")
-ssh_vm "cd ${opt}/chatgpt && mv ${ver} 0.0.1 && ln -sfn 0.0.1 current" || true
+# The older one is started from its own folder and given time to start, as on
+# a machine: renamed under the starting app, the folder took its files away
+# and Codex ended before the update (2026-12-22 and 12-25).
+ssh_vm "pkill -u arkade -f '${opt}/chatgpt/'; sleep 5; cd ${opt}/chatgpt && mv ${ver} 0.0.1 && ln -sfn 0.0.1 current" || true
+ssh_vm "nohup ${gui} gtk-launch chatgpt >/dev/null 2>&1 &" || true
+sleep 20
+check "the older Codex Desktop runs before its update" "for p in \$(pgrep -u arkade); do readlink /proc/\$p/exe; done | grep -q \"^\$(readlink -f ${opt})/chatgpt/0.0.1/\""
 ssh_vm "nohup ${gui} /usr/libexec/arkadeos/ai-desktop notify >/dev/null 2>&1 &" || true
 sleep 30
 shot ai-update-notice
